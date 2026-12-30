@@ -13,7 +13,9 @@ Type `/` to see every command. Esc interrupts an answer.
 | `/resume` | Reopen, archive or delete saved conversations |
 | `/model`, `/login`, `/help` | Change model, sign in, list commands |
 
-Outside the chat, `trade -c` reopens the last conversation, and `trade -p "…"` answers once and exits. `trade --help` lists the rest.
+Outside the chat, `trade -c` reopens the last conversation, and `trade -p "…"` answers once and exits. `trade --help` lists the rest. `tarness` is the same command under the app's name.
+
+**Upgrading from Pi Trading Harness?** Run `uv tool uninstall pi-trading-harness` before installing Tarness. Your reports, chats and sign-in are kept.
 
 If you don't give a holding period, the agent asks for one. The first look at a ticker can take a minute, because the free price service allows one long request every 30 seconds.
 
@@ -40,7 +42,7 @@ trade check-model
 Some providers need an extra package:
 
 ```sh
-uv tool install "git+https://github.com/kingabzpro/pi-trading-harness" --with "pydantic-ai-slim[groq]"
+uv tool install "git+https://github.com/kingabzpro/tarness" --with "pydantic-ai-slim[groq]"
 ```
 
 ## How a signal is checked

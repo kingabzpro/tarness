@@ -16,7 +16,6 @@ SIGNALS = {"Buy": ("▲", UP), "Hold": ("■", FLAT), "Sell": ("▼", DOWN)}
 
 CANDLES = (
     (3, 4, 5, 5, UP),
-    (2, 3, 4, 5, UP),
     (2, 3, 3, 4, DOWN),
     (1, 2, 3, 4, UP),
     (1, 1, 2, 3, DOWN),
@@ -24,12 +23,12 @@ CANDLES = (
 )
 """Each candle as rows from the top: high, top of the body, bottom of the body, low, and its colour."""
 WORDMARK = (
-    "████████╗██████╗  █████╗ ██████╗ ███████╗",
-    "╚══██╔══╝██╔══██╗██╔══██╗██╔══██╗██╔════╝",
-    "   ██║   ██████╔╝███████║██║  ██║█████╗  ",
-    "   ██║   ██╔══██╗██╔══██║██║  ██║██╔══╝  ",
-    "   ██║   ██║  ██║██║  ██║██████╔╝███████╗",
-    "   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚══════╝",
+    "████████╗ █████╗ ██████╗ ███╗   ██╗███████╗███████╗███████╗",
+    "╚══██╔══╝██╔══██╗██╔══██╗████╗  ██║██╔════╝██╔════╝██╔════╝",
+    "   ██║   ███████║██████╔╝██╔██╗ ██║█████╗  ███████╗███████╗",
+    "   ██║   ██╔══██║██╔══██╗██║╚██╗██║██╔══╝  ╚════██║╚════██║",
+    "   ██║   ██║  ██║██║  ██║██║ ╚████║███████╗███████║███████║",
+    "   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝╚══════╝╚══════╝╚══════╝",
 )
 SHADES = ("#7CFFC4", "#4DF0A8", "#2BDD93", "#16C784", "#12A86F", "#0E8A5B")
 TAGLINE = "Every signal shows its evidence"
@@ -47,7 +46,7 @@ COLOURS = {
 def logo(width: int) -> list[Text]:
     """The chart and wordmark, or just the name when the terminal is too narrow."""
     if width < len(CANDLES) * 4 + 1 + len(WORDMARK[0]):
-        return [Text("▲ ", style=UP) + Text("TRADE", style=f"bold {UP}")]
+        return [Text("▲ ", style=UP) + Text("TARNESS", style=f"bold {UP}")]
     lines = []
     for row, letters in enumerate(WORDMARK):
         line = Text()
@@ -89,7 +88,7 @@ def print_welcome(project: Any, console: Console, **_options: Any) -> None:
             console.print(line, no_wrap=True)
         console.print()
         console.print(legend())
-    credit = f"Pi Trading Harness {version('pi-trading-harness')}, built on Pax {version('pydantic-ai-pax')}. Research, not advice."
+    credit = f"Tarness {version('tarness')}, built on Pax {version('pydantic-ai-pax')}. Research, not advice."
     muted = theme.color(theme.MUTED)
     console.print(credit, style=muted, highlight=False)
     if _version_check.announce():  # Pydantic AI's own notice that it will check for new versions.

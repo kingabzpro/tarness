@@ -1,6 +1,6 @@
-# Pi Trading Harness
+# Tarness
 
-Research and compare US stocks in your terminal, and see the evidence behind every Buy, Hold or Sell.
+A trading harness for your terminal. Research and compare US stocks, and see the evidence behind every Buy, Hold or Sell.
 
 ![The start screen, with the / menu open](docs/images/start.png)
 
@@ -11,14 +11,14 @@ Install [uv](https://docs.astral.sh/uv/), then use the subscription you already 
 **ChatGPT** (GPT-6.2 Sol)
 
 ```sh
-uv tool install "git+https://github.com/kingabzpro/pi-trading-harness"
+uv tool install "git+https://github.com/kingabzpro/tarness"
 trade login
 ```
 
 **Claude** (Sonnet 5.6, through your signed-in Claude Code)
 
 ```sh
-uv tool install "git+https://github.com/kingabzpro/pi-trading-harness" --with "pydantic-ai-slim[claude-agent]"
+uv tool install "git+https://github.com/kingabzpro/tarness" --with "pydantic-ai-slim[claude-agent]"
 trade model claude-agent:claude-sonnet-5-6
 ```
 

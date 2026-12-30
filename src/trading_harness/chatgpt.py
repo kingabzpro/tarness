@@ -70,7 +70,7 @@ async def sign_in(say: Callable[[str], object] = print) -> str:
 
     before = await asyncio.to_thread(saved)
     flow = OpenAIChatGPTOAuthFlow(
-        app_name="Pi Trading Harness",
+        app_name="Tarness",
         host_id=host_id(),
         client_id=before.client_id if before else None,
         id_token_hint=before.id_token if before else None,

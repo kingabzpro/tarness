@@ -1824,54 +1824,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pi-trading-harness"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "httpx" },
-    { name = "mcp" },
-    { name = "pydantic-ai-harness", extra = ["skills"] },
-    { name = "pydantic-ai-pax" },
-    { name = "tzdata", marker = "sys_platform == 'win32'" },
-]
-
-[package.optional-dependencies]
-yfinance = [
-    { name = "yfinance" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "ptyprocess", marker = "sys_platform != 'win32'" },
-    { name = "pyte" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
-    { name = "pywinpty", marker = "sys_platform == 'win32'" },
-    { name = "ruff" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "httpx", specifier = ">=0.27" },
-    { name = "mcp", specifier = ">=2.4,<3" },
-    { name = "pydantic-ai-harness", extras = ["skills", "mcp"], specifier = ">=1.1,<2" },
-    { name = "pydantic-ai-pax", specifier = ">=1.1,<2" },
-    { name = "tzdata", marker = "sys_platform == 'win32'" },
-    { name = "yfinance", marker = "extra == 'yfinance'", specifier = ">=1.0" },
-]
-provides-extras = ["yfinance"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "ptyprocess", marker = "sys_platform != 'win32'", specifier = ">=0.7" },
-    { name = "pyte", specifier = ">=0.8" },
-    { name = "pytest", specifier = ">=8" },
-    { name = "pytest-xdist", specifier = ">=3" },
-    { name = "pywinpty", marker = "sys_platform == 'win32'", specifier = ">=2" },
-    { name = "ruff", specifier = ">=0.8" },
-]
-
-[[package]]
 name = "pillow"
 version = "13.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3264,6 +3216,54 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/91/87/250059077b15ef8892c054aa12a5cf4c7dc9e546c5d91bc07ccfb04c6e56/starlette-1.11.2.tar.gz", hash = "sha256:1b1fea89bb142be4c71d5f5570ad4f113a418c5909c5bb351a69a041a4cd89dc", size = 2752172, upload-time = "2026-12-19T14:19:32.972Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4f/c5/fe416a5a1e7666ad242bfe3fc875a3e0bc41636d0dbe55392ea6cabdda36/starlette-1.11.2-py3-none-any.whl", hash = "sha256:90b90d0111f9dee1411d613b4a57efb31e6cd8c3f506efddd5f7b15dd32e1aa1", size = 81601, upload-time = "2026-12-19T14:19:31.431Z" },
+]
+
+[[package]]
+name = "tarness"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "httpx" },
+    { name = "mcp" },
+    { name = "pydantic-ai-harness", extra = ["skills"] },
+    { name = "pydantic-ai-pax" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
+]
+
+[package.optional-dependencies]
+yfinance = [
+    { name = "yfinance" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "ptyprocess", marker = "sys_platform != 'win32'" },
+    { name = "pyte" },
+    { name = "pytest" },
+    { name = "pytest-xdist" },
+    { name = "pywinpty", marker = "sys_platform == 'win32'" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "mcp", specifier = ">=2.4,<3" },
+    { name = "pydantic-ai-harness", extras = ["skills", "mcp"], specifier = ">=1.1,<2" },
+    { name = "pydantic-ai-pax", specifier = ">=1.1,<2" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
+    { name = "yfinance", marker = "extra == 'yfinance'", specifier = ">=1.0" },
+]
+provides-extras = ["yfinance"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "ptyprocess", marker = "sys_platform != 'win32'", specifier = ">=0.7" },
+    { name = "pyte", specifier = ">=0.8" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3" },
+    { name = "pywinpty", marker = "sys_platform == 'win32'", specifier = ">=2" },
+    { name = "ruff", specifier = ">=0.8" },
 ]
 
 [[package]]

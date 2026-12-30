@@ -1,5 +1,5 @@
 [project]
-name = "pi-trading-harness"
+name = "tarness"
 version = "0.1.0"
 description = "Research US stocks in a terminal chat, with the evidence behind every Buy, Hold or Sell signal."
 readme = "README.md"
@@ -21,6 +21,7 @@ yfinance = ["yfinance>=1.0"]
 
 [project.scripts]
 trade = "trading_harness.cli:main"
+tarness = "trading_harness.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-xdist>=3", "ruff>=0.8", "pyte>=0.8", "pywinpty>=2; sys_platform == 'win32'", "ptyprocess>=0.7; sys_platform != 'win32'"]

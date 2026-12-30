@@ -186,7 +186,7 @@ def load_model(name: str):
     except ImportError as exc:
         extra = provider if provider == "claude-agent" else provider.split("-")[0]
         raise ValueError(
-            f"{name} needs a package that isn't installed. Try: uv tool install pi-trading-harness "
+            f"{name} needs a package that isn't installed. Try: uv tool install git+https://github.com/kingabzpro/tarness "
             f"--with 'pydantic-ai-slim[{extra}]', or choose another model.\n  ({exc})"
         ) from exc
     except UserError as exc:

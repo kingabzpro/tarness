@@ -1,6 +1,6 @@
-"""A sample plugin: `/export REPORT-ID` saves a report as a Markdown file in your Trading Harness home.
+"""A sample plugin: `/export REPORT-ID` saves a report as a Markdown file in your Tarness home.
 
-Copy this file into the `pax/plugins` folder of your Trading Harness home (`~/.trading-harness` unless you set
+Copy this file into the `pax/plugins` folder of your Tarness home (`~/.trading-harness` unless you set
 `TRADE_HOME`), then start `trade`. Plugins are ordinary Python code that runs with your permissions, so read them first.
 """
 

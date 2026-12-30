@@ -16,7 +16,14 @@ from trading_harness import brand, chatgpt, cli, menu
 def test_the_logo_fits_the_terminal():
     wide = brand.logo(80)
     assert len(wide) == len(brand.WORDMARK) and max(line.cell_len for line in wide) <= 80
-    assert [line.plain for line in brand.logo(40)] == ["▲ TRADE"]
+    assert [line.plain for line in brand.logo(40)] == ["▲ TARNESS"]
+
+
+def test_both_commands_open_the_app():
+    from importlib.metadata import entry_points
+
+    commands = {e.name: e.value for e in entry_points(group="console_scripts")}
+    assert commands["tarness"] == commands["trade"] == "trading_harness.cli:main"
 
 
 def test_signals_are_readable_without_colour():
@@ -36,7 +43,7 @@ def test_the_welcome_replaces_paxs():
     console = Console(file=io.StringIO(), width=100)
     app.print_welcome(ProjectSettings(), console)
     text = console.file.getvalue()
-    assert "▲ Buy" in text and "not advice" in text and "/reports" in text
+    assert "Tarness " in text and "▲ Buy" in text and "not advice" in text and "/reports" in text
 
 
 @pytest.fixture
@@ -85,7 +92,7 @@ def test_signing_in_chooses_gpt_and_keeps_tokens_out_of_sight(monkeypatch, capsy
     opened = approve(monkeypatch)
     code, text = trade(monkeypatch, capsys, "login")
     assert code == 0 and "using your ChatGPT plan" in text and chatgpt.USAGE in text
-    assert "agent_name_hint=Pi+Trading+Harness" in opened[0] and "secret" not in text
+    assert "agent_name_hint=Tarness" in opened[0] and "secret" not in text
     assert cli.saved_model(cli.settings_store()) == "chatgpt:gpt-6.2-sol"
     model = cli.load_model(chatgpt.MODEL)
     assert model.model_name == "gpt-6.2-sol" and str(model.base_url).startswith("https://api.openai.com/v1")

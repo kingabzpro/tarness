@@ -23,7 +23,7 @@ def env(name: str) -> str | None:
     return (os.environ.get(name) or "").strip() or None
 
 
-USER_AGENT = "pi-trading-harness/0.1 (open-source research CLI)"
+USER_AGENT = "tarness/0.1 (open-source research CLI)"
 
 
 def sec_user_agent() -> str:

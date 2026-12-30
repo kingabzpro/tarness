@@ -23,7 +23,7 @@ yfinance = ["yfinance>=1.0"]
 trade = "trading_harness.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-xdist>=3", "ruff>=0.8"]
+dev = ["pytest>=8", "pytest-xdist>=3", "ruff>=0.8", "pyte>=0.8", "pywinpty>=2; sys_platform == 'win32'", "ptyprocess>=0.7; sys_platform != 'win32'"]
 
 [build-system]
 requires = ["hatchling"]
@@ -38,8 +38,11 @@ include = ["src", "tests", "docs", "examples", "README.md", "LICENSE"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-markers = ["live: calls real data sources; run with `pytest -m live`"]
-addopts = "-m 'not live' -n auto --maxprocesses 4"
+markers = [
+    "live: calls real data sources; run with `pytest -m live`",
+    "ui: uses the whole app in a real terminal; run with `pytest -m ui`",
+]
+addopts = "-m 'not live and not ui' -n auto --maxprocesses 4"
 
 [tool.ruff]
 line-length = 110

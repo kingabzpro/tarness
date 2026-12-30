@@ -12,13 +12,14 @@ from pathlib import Path
 
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
-COMMANDS = ("check-data", "check-model", "clear", "mcp", "memory", "model", "reports")
+COMMANDS = ("check-data", "check-model", "clear", "login", "logout", "mcp", "memory", "model", "reports")
 EPILOG = """\
 commands:
   trade AAPL                       research one stock
   trade NVDA AMD AAPL              research and compare several
   trade "How does Ford look?"      or ask in your own words
   trade --sample                   try it on two fictional companies
+  trade login                      use GPT-6.2 Sol on your ChatGPT plan (undo: trade logout)
   trade model PROVIDER:NAME        choose the model once (change it in the chat with /model)
   trade check-model [NAME]         test that a model can do this work
   trade check-data [TICKERS]       test the free data sources right now
@@ -95,11 +96,27 @@ def command(name: str, rest: list[str], args: argparse.Namespace) -> None:
         from .checks import check_data
 
         raise SystemExit(asyncio.run(check_data(rest)))
+    elif name in ("login", "logout"):
+        from pydantic_ai.exceptions import AgentRunError, UserError
+
+        from . import chatgpt
+
+        if rest not in ([], [chatgpt.PREFIX]):
+            raise ValueError("Only ChatGPT signs in here: trade login. Claude uses: claude auth login")
+        if name == "logout":
+            print(chatgpt.sign_out())
+            return
+        try:
+            print(asyncio.run(chatgpt.sign_in()))
+        except (AgentRunError, UserError) as exc:
+            raise ValueError(str(exc)) from exc
+        settings_store().set("model", chatgpt.MODEL)
+        print(f"Using {chatgpt.MODEL}. Run `trade check-model` to test it.")
     elif name in ("model", "check-model"):
         store = settings_store()
         model = rest[0] if rest else args.model or saved_model(store)
         if not model:
-            raise ValueError("Name a model, for example: trade model openai:gpt-5.4")
+            raise ValueError("Name a model, for example: trade model chatgpt:gpt-6.2-sol")
         if name == "model" and rest:
             load_model(model)
             store.set("model", model)
@@ -161,10 +178,12 @@ def load_model(name: str):
     from pydantic_ai.exceptions import UserError
     from pydantic_ai.models import infer_model
 
+    from . import chatgpt
+
+    provider, _, model = name.partition(":")
     try:
-        return infer_model(name)
+        return chatgpt.model(model) if provider == chatgpt.PREFIX else infer_model(name)
     except ImportError as exc:
-        provider = name.partition(":")[0]
         extra = provider if provider == "claude-agent" else provider.split("-")[0]
         raise ValueError(
             f"{name} needs a package that isn't installed. Try: uv tool install pi-trading-harness "
@@ -175,6 +194,12 @@ def load_model(name: str):
 
 
 def chat(args: argparse.Namespace) -> None:
+    from . import brand, menu
+
+    if not args.print:
+        brand.install()
+        menu.install()
+
     from pydantic_ai.usage import UsageLimits
     from pydantic_ai_pax import chat as open_chat
     from pydantic_ai_pax.config import PluginSettings
@@ -195,9 +220,11 @@ def chat(args: argparse.Namespace) -> None:
     model = args.model or os.environ.get("TRADE_MODEL")
     if not (model or saved_model(store)):
         raise ValueError(
-            "No model chosen yet. Set your provider's API key, then name a model:\n"
-            "  trade model openai:gpt-5.4\n  trade model anthropic:claude-sonnet-5-6\n"
-            "Any Pydantic AI provider works: https://pydantic.dev/docs/ai/models/overview/"
+            "No model chosen yet. Pick one:\n"
+            "  trade login                                   GPT-6.2 Sol on your ChatGPT plan\n"
+            "  trade model claude-agent:claude-sonnet-5-6    Sonnet 5.6 on your Claude plan\n"
+            "  trade model PROVIDER:NAME                     any provider, after setting its API key\n"
+            "Providers: https://pydantic.dev/docs/ai/models/overview/"
         )
     collector = SampleCollector() if args.sample else Collector()
     agent = build_agent(collector)
@@ -235,6 +262,7 @@ def chat(args: argparse.Namespace) -> None:
         # Thinking is not checked against the evidence, so it stays hidden unless the user turns it on.
         implied={
             "display.thinking": False,
+            "display.spinner": "ticker",
             "run.code_mode": False,
             "run.speculative_code_mode": False,
             "sessions.naming": False,

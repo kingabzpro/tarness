@@ -8,20 +8,31 @@ from typing import Any
 
 from pydantic_ai import AgentStreamEvent
 from pydantic_ai.messages import FunctionToolResultEvent, ToolReturnPart
-from pydantic_ai_pax.plugins import Command, Plugin, SessionStart
+from pydantic_ai_pax.plugins import (
+    Command,
+    ModelProvider,
+    Plugin,
+    PluginLogin,
+    SessionStart,
+    Spinner,
+    StatusLink,
+    StatusSegment,
+    build_spinner,
+)
 from rich import box
-from rich.console import RenderableType
+from rich.console import Group, RenderableType
 from rich.markdown import Markdown
 from rich.table import Table
+from rich.text import Text
 
-from . import memory, reports
+from . import brand, chatgpt, memory, reports
 from .mcp_server import normalise
 from .models import Report, horizon_label
 
 opening_prompt: str | None = None
 """What the user typed after `trade`, sent once the chat opens."""
 
-COLOURS = {"Buy": "green", "Sell": "red", "Hold": "yellow"}
+TICKER = "▁▂▃▂▄▅▄▆▇▆█▆▇▅▃▄▂▃▁▂"
 
 
 def list_reports(ticker: str | None = None) -> str:
@@ -83,12 +94,38 @@ class Research(Plugin):
         name = event.part.tool_name
         if name == "submit_report" and content.get("report_id"):
             report = find_report(content["report_id"])
-            return Markdown(reports.card(report)) if report else "(This report has been deleted.)"
+            return report_card(report) if report else "(This report has been deleted.)"
         if name == "show_comparison" and content.get("rows"):
             return comparison_table(content["rows"])
         if name == "get_evidence" and "evidence_id" in content:
             return evidence_line(content)
         return None
+
+    def get_spinners(self) -> Sequence[Spinner]:
+        frames = [(TICKER * 2)[n : n + 6] for n in range(len(TICKER))]
+        return (build_spinner("ticker", frames, interval=0.12, description="a moving price chart"),)
+
+    def get_model_providers(self) -> Sequence[ModelProvider]:
+        names = (chatgpt.MODEL.partition(":")[2],)
+        return (
+            ModelProvider(prefix=chatgpt.PREFIX, resolve=chatgpt.model, models=names, settings_from="openai"),
+        )
+
+    def get_logins(self) -> Sequence[PluginLogin]:
+        say = self.host.console.print
+        sign_in = PluginLogin(
+            name=chatgpt.PREFIX, handler=lambda: chatgpt.sign_in(say), models=(chatgpt.MODEL,)
+        )
+        return (sign_in,)
+
+    def get_status_segments(self) -> Sequence[StatusSegment]:
+        return (self._plan_in_use,)
+
+    def _plan_in_use(self) -> str | StatusLink:
+        """OpenAI asks apps to say when requests use the ChatGPT plan, with a link to manage it."""
+        if str(self.host.setting("model") or "").startswith(chatgpt.PREFIX + ":"):
+            return StatusLink(text="Using ChatGPT plan", url=chatgpt.USAGE)
+        return ""
 
     def get_commands(self) -> Sequence[Command]:
         return (
@@ -116,7 +153,7 @@ class Research(Plugin):
 
     async def _reports(self, args: list[str]) -> str:
         if args and (report := find_report(args[0])):
-            self.host.console.print(Markdown(reports.card(report, historical=True)))
+            self.host.console.print(report_card(report, historical=True))
             return ""
         return list_reports(normalise(args[0]) if args else None)
 
@@ -146,13 +183,43 @@ class Research(Plugin):
         return clear(args[0], normalise(args[1]) if len(args) > 1 and args[0] == "reports" else None)
 
 
+def report_card(report: Report, historical: bool = False) -> RenderableType:
+    """The report under a coloured signal label."""
+    before, heading, after = reports.card(report, historical=historical).partition("## ")
+    title, _, body = after.partition("\n")
+    company = title.partition(" · ")[2].partition(f" · {report.verdict}")[0]
+    header = Text.assemble(
+        brand.badge(report.signal, report.verdict),
+        ("  " + report.ticker, "bold"),
+        "  " + (f"{company}  " if company else ""),
+        (horizon_label(report.horizon_days), brand.CALM),
+    )
+    return Group(*([Markdown(before), ""] if before.strip() else []), header, "", Markdown(body))
+
+
 def comparison_table(rows: list[dict[str, str]]) -> Table:
-    shown = Table(box=box.SIMPLE_HEAD)
+    shown = Table(box=box.SIMPLE_HEAD, pad_edge=False, collapse_padding=True)
     for heading in rows[0]:
-        shown.add_column(heading, no_wrap=heading in ("Ticker", "Signal"))
+        # Two-word headings wrap, so that no word is cut in a normal-sized window.
+        shown.add_column(
+            heading,
+            no_wrap=" " not in heading,
+            min_width=max(
+                map(len, [*heading.split(), *(row[heading] for row in rows if " " not in heading)])
+            ),
+        )
     for row in rows:
-        colour = COLOURS.get(row["Signal"], "dim")
-        shown.add_row(*(f"[bold {colour}]{v}[/]" if k == "Signal" else v for k, v in row.items()))
+        mark, colour = brand.SIGNALS.get(row["Signal"], ("○", brand.CALM))
+        shown.add_row(
+            *(
+                Text(f"{mark} {v}", style=f"bold {colour}")
+                if k == "Signal"
+                else brand.moved(v)
+                if k in ("3-month return", "Revenue growth")
+                else v
+                for k, v in row.items()
+            )
+        )
     return shown
 
 

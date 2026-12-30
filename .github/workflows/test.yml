@@ -21,4 +21,5 @@ jobs:
       - run: uv sync
       - run: uv run ruff check
       - run: uv run pytest
+      - run: uv run pytest -m ui -n 0
       - run: uv build

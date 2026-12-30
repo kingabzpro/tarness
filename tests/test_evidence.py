@@ -45,6 +45,15 @@ def test_figures_match_a_separate_calculation(run, web):
     assert all(f.source and f.period and f.url for f in result.facts)
 
 
+def test_returns_are_compared_with_the_market_over_the_same_days(run, web):
+    found = facts(collect(run, web))
+    start, end = found["vs_spy_3m"].period.split(" to ")
+    spy = {r["timestamp"][:10]: r["close"] for r in sample.bars("SPY", TODAY)}
+    market = (spy[end] / spy[start] - 1) * 100
+    assert found["vs_spy_3m"].period == found["return_3m"].period
+    assert found["vs_spy_3m"].value == pytest.approx(found["return_3m"].value - market)
+
+
 def test_a_timeout_falls_back_to_a_verified_second_source(run, web):
     expected = facts(collect(run, web))["return_3m"].display
     web.broken = {MH: httpx.ReadTimeout, DOLT: dolt_prices}

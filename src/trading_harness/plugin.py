@@ -92,6 +92,10 @@ class Research(Plugin):
         if not isinstance(content, dict):
             return None
         name = event.part.tool_name
+        if name == "research_stock" and "evidence" in content:
+            found = evidence_line(content["evidence"])
+            report = find_report((content.get("report") or {}).get("report_id", ""))
+            return Group(found, "", report_card(report)) if report else found
         if name == "submit_report" and content.get("report_id"):
             report = find_report(content["report_id"])
             return report_card(report) if report else "(This report has been deleted.)"

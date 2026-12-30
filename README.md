@@ -44,6 +44,8 @@ A table to compare them:
 
 Then keep asking: "make it one year", "what changed since the last report?", "what would make this a Sell?"
 
+**What the signal means:** Buy says the stock looks more likely to beat the S&P 500 (SPY) over your holding period, Sell says it looks more likely to trail it, and Hold is a toss-up. Confidence shows how strong the lean is.
+
 ## Why trust the numbers
 
 - **Python does the maths.** The model weighs the evidence. It doesn't calculate the figures.

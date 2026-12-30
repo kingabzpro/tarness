@@ -12,7 +12,7 @@ Give two to four risks that matter for this holding period, most important first
   a cybersecurity incident or unreliable past financials.
 - **Evidence.** Old financials, missing news or a missing valuation make the conclusion weaker. Lower the confidence.
 
-Then test the signal: state the strongest case against it in `conflicting_evidence`. If that case is as strong as yours,
-the signal is probably Hold, and the report should explain the balance.
+Then test the signal: state the strongest case against it in `conflicting_evidence`. If that case is stronger
+than yours, change the signal. If it is weaker, keep the signal and let the confidence show how close it is.
 For `what_would_change`, name things the user could observe: a margin direction in the next report, a close below an
 average, a filing. Avoid vague items such as "market conditions".

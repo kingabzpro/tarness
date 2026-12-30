@@ -1,20 +1,24 @@
 """Whole conversations with a scripted model: no network, no keys."""
 
+import asyncio
+import json
 import re
 from datetime import timedelta
 
 import httpx
 import pytest
 from pydantic_ai import PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
-from pydantic_ai.exceptions import UserError
+from pydantic_ai.exceptions import ModelHTTPError, UserError
 from pydantic_ai.messages import ModelRequest, ModelResponse, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 
 from tests.drafts import draft
 from trading_harness import evidence as store
 from trading_harness import gate, reports
-from trading_harness.agent import ATTEMPTS, Deps, build_agent
+from trading_harness.agent import ANALYSTS, ATTEMPTS, Deps, build_agent
 from trading_harness.gate import Known, screen_text, tool_results
+
+REAL_SLEEP = asyncio.sleep  # The `web` fixture replaces it.
 
 
 class Script:
@@ -131,6 +135,85 @@ def test_one_unavailable_symbol_leaves_the_others_usable(run, web):
     assert {r.ticker: r.verdict for r in reports.saved()}["ZZZZ"] == "Insufficient data"
 
 
+class Desk:
+    """A chat that hands out several stocks, and analysts that each spoil or finish their own report."""
+
+    def __init__(self, tickers, *rest, spoil=()):
+        self.tickers, self.spoil = tickers, spoil
+        self.chat = Script(
+            [ToolCallPart("research_stock", {"ticker": t, "horizon_days": 92}) for t in tickers], *rest
+        )
+        self.working = self.most = 0
+
+    def model(self):
+        async def stream(messages, info):
+            if not info.output_tools:
+                step = self.chat.next(messages)
+                if isinstance(step, str):
+                    yield step
+                else:
+                    yield {
+                        n: DeltaToolCall(
+                            name=c.tool_name, json_args=c.args_as_json_str(), tool_call_id=c.tool_call_id
+                        )
+                        for n, c in enumerate(step)
+                    }
+                return
+            self.working += 1
+            self.most = max(self.most, self.working)
+            for _ in range(200):  # Give the other analysts every chance to start.
+                await REAL_SLEEP(0)
+            self.working -= 1
+            evidence = json.loads(messages[0].parts[-1].content.partition("Evidence:\n")[2])
+            if evidence["ticker"] in self.spoil and self.spoil[evidence["ticker"]] == "crash":
+                raise ModelHTTPError(500, "analyst")
+            body = draft(evidence)
+            if evidence["ticker"] in self.spoil:
+                body["rationale"]["text"] = "The 3-month return is 99.9%."
+            yield {0: DeltaToolCall(name="submit_report", json_args=json.dumps(body), tool_call_id="r")}
+
+        return FunctionModel(stream_function=stream)
+
+
+def results(result, name):
+    return [c for n, c in tool_results(result.all_messages()) if n == name]
+
+
+def test_several_stocks_are_written_up_at_the_same_time(run, web):
+    desk = Desk(
+        ("XMPLA", "ZZZZ", "XMPLB"), compare("XMPLA", "ZZZZ", "XMPLB"), "XMPLA is a Hold. XMPLB is a Hold."
+    )
+    result = run(ask(web, desk, headless=True))
+    assert desk.most == 2, "The reports were written one after the other"
+    rows = results(result, "show_comparison")[0]["rows"]
+    assert [r["Signal"] for r in rows] == ["Hold", "Insufficient data", "Hold"]
+    assert result.output.count("## XMPL") == 2 and "Withheld" not in result.output
+    assert result.usage.requests == 3 and result.usage.output_tokens
+
+
+def test_no_more_than_the_limit_work_at_once(run, web):
+    desk = Desk(("XMPLA", "XMPLB") * 4, compare("XMPLA", "XMPLB"), "Done.")
+    run(ask(web, desk))
+    assert desk.most == ANALYSTS and len(reports.saved()) == 8
+
+
+def test_an_analyst_cannot_show_an_unsupported_figure(run, web):
+    desk = Desk(("XMPLA", "XMPLB"), compare("XMPLA", "XMPLB"), "Done.", spoil={"XMPLA": "figure"})
+    result = run(ask(web, desk))
+    assert {r["ticker"]: r["outcome"] for r in results(result, "submit_report")} == {
+        "XMPLA": "withheld",
+        "XMPLB": "signal",
+    }
+
+
+def test_a_failed_analyst_leaves_its_report_to_the_chat(run, web):
+    desk = Desk(
+        ("XMPLA", "XMPLB"), submit("XMPLA"), compare("XMPLA", "XMPLB"), "Done.", spoil={"XMPLA": "crash"}
+    )
+    result = run(ask(web, desk))
+    assert [r["ticker"] for r in results(result, "submit_report")] == ["XMPLB", "XMPLA"]
+
+
 def test_a_bad_report_is_returned_then_withheld(run, web):
     def wrong(body):
         body["rationale"]["text"] = "The 3-month return is 99.9%."
@@ -175,6 +258,18 @@ def test_an_assessment_without_a_report_is_sent_back(run, web):
 
     script = Script(fetch("XMPLA"), chatty, submit("XMPLA"), "Done.")
     assert run(ask(web, script)).output == "Done."
+
+
+def test_a_comparison_with_an_unknown_ticker_still_gets_a_report_and_table(run, web):
+    """Fetching evidence again and repeating an earlier signal is not enough."""
+    script = Script(
+        fetch("XMPLA", "ZZZZ"), "ZZZZ has no data.", submit("XMPLA"), compare("XMPLA", "ZZZZ"), "Done."
+    )
+    result = run(ask(web, script))
+    assert [r["Signal"] for r in results(result, "show_comparison")[0]["rows"]] == [
+        "Hold",
+        "Insufficient data",
+    ]
 
 
 def test_a_list_ends_with_the_table(run, web):

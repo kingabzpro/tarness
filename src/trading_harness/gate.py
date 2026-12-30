@@ -64,6 +64,13 @@ def tool_results(messages: Iterable[ModelMessage]) -> Iterable[tuple[str, Any]]:
                             content = json.loads(content)
                         except ValueError:
                             pass
+                    if part.tool_name == "research_stock" and isinstance(content, dict):
+                        # One call that did the work of two, so readers need to know only those.
+                        if evidence := content.get("evidence"):
+                            yield "get_evidence", evidence
+                        if report := content.get("report"):
+                            yield "submit_report", report
+                        continue
                     yield part.tool_name, content
 
 

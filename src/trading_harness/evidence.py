@@ -281,6 +281,12 @@ def add_price_facts(
     if usual:
         add("volume_ratio", "20-day volume versus 63-day volume", recent / usual, "x", at)
     if market and market.bars:
+        spy = {b.day: b.close for b in market.bars}
+        for name, label, sessions in (("1m", "1-month", 21), ("3m", "3-month", 63)):
+            start = bars[-1 - sessions].day if len(bars) > sessions else None
+            if start in spy and day in spy:
+                ahead = metrics.total_return(closes, sessions) - (spy[day] / spy[start] - 1) * 100
+                add(f"vs_spy_{name}", f"{label} return minus SPY's", ahead, "%", f"{start} to {day}")
         value = metrics.beta(bars, market.bars)
         add(
             "beta",

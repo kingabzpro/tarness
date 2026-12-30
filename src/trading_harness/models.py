@@ -126,7 +126,10 @@ class ReportDraft(BaseModel):
     """What the agent writes. Python checks it before anyone sees it."""
 
     evidence_id: str
-    signal: Signal
+    signal: Signal = Field(
+        description="Against SPY over the holding period. Buy: more likely to beat it. Sell: more likely to trail it. "
+        "Hold: a real toss-up."
+    )
     confidence: Literal["low", "medium", "high"]
     rationale: SingleClaim = Field(
         description="Why this signal fits this holding period, in two to four sentences."

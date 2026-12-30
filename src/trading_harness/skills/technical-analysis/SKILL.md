@@ -10,6 +10,7 @@ Use the price facts from `get_evidence`. Match the measures to the holding perio
 | 1 to 6 months | 3-month return, both averages, volatility, distance from the year's high | RSI |
 | Longer | 1-year return, 200-day average, deepest fall | RSI, 1-month return |
 
+- Compare the stock with SPY over the same period: a rise that trails a rising market is a weak one.
 - Say what the trend is, then what argues against it. A rising price above both averages is a trend; one alone is mixed.
 - RSI above 70 or below 30 shows a stretched move. It isn't a signal by itself, and strong trends stay stretched.
 - Volatility sets how much a price move means. A move smaller than usual for the stock is weak evidence.

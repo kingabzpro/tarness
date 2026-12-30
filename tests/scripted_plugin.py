@@ -28,9 +28,14 @@ def prompts(messages: list[ModelMessage]) -> list[tuple[int, str]]:
     ]
 
 
-async def answer(messages: list[ModelMessage], _info):
+async def answer(messages: list[ModelMessage], info):
     asked = prompts(messages)
     start, latest = asked[-1]
+    if info.output_tools:  # An analyst, writing up one of several stocks.
+        evidence = json.loads(latest.partition("Evidence:\n")[2])
+        body = draft(evidence, "Buy" if evidence["ticker"] == "XMPLA" else "Hold")
+        yield {0: DeltaToolCall(name="submit_report", json_args=json.dumps(body), tool_call_id="report")}
+        return
     if "take your time" in latest:
         await asyncio.sleep(60)
     if "guess" in latest:
@@ -58,7 +63,9 @@ async def answer(messages: list[ModelMessage], _info):
             for n, body in enumerate(bodies)
         }
 
-    if "get_evidence" not in names:
+    if len(tickers) > 1 and "get_evidence" not in names:
+        yield call("research_stock", [{"ticker": t, "horizon_days": days} for t in tickers])
+    elif "get_evidence" not in names:
         yield call("get_evidence", [{"ticker": t, "horizon_days": days} for t in tickers])
     elif "submit_report" not in names:
         evidence = [c for name, c in done if name == "get_evidence" and c["ticker"] != "ZZZZ"]
